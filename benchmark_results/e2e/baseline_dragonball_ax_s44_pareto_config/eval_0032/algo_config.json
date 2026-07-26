@@ -1,0 +1,1014 @@
+{
+  "global": {
+    "eval_backend": "static_gt",
+    "n_iterations": 50
+  },
+  "dataset": {
+    "dataset_name": "dragonball_en",
+    "qa": "datasets/dragonball/qa_en_sample_100.parquet",
+    "corpus": "datasets/dragonball/raw_corpus_en.parquet"
+  },
+  "system": {
+    "performance_source": "measured",
+    "cpu": "epyc_9124",
+    "gpu": "H100_GPU",
+    "interconnect": {
+      "gpu_gpu": {
+        "type": "h100_nvl_2pair",
+        "bandwidth_gbps": 300,
+        "latency_us": 0.4,
+        "fallback": {
+          "type": "pcie5_pxb",
+          "bandwidth_gbps": 54,
+          "latency_us": 1.0
+        },
+        "links": [
+          {
+            "devices": [
+              "cuda:0",
+              "cuda:1"
+            ],
+            "type": "nvlink4",
+            "bandwidth_gbps": 300,
+            "latency_us": 0.4
+          },
+          {
+            "devices": [
+              "cuda:2",
+              "cuda:3"
+            ],
+            "type": "nvlink4",
+            "bandwidth_gbps": 300,
+            "latency_us": 0.4
+          }
+        ]
+      },
+      "gpu_cpu": {
+        "type": "pcie5_host",
+        "bandwidth_gbps": 54,
+        "latency_us": 0.8
+      }
+    },
+    "performance_objectives": {
+      "selection": "max_throughput"
+    },
+    "retrieval": {
+      "faiss_ivf_parallel_mode": 0,
+      "faiss_num_threads": 32
+    },
+    "cm_search_space": {
+      "placement_policy": [
+        "collocated",
+        "disaggregated"
+      ],
+      "min_num_gpus": 1,
+      "max_num_gpus": 4,
+      "max_num_gpus_per_stage": 4,
+      "gpus_per_server": 4,
+      "max_batch_size_request": 256,
+      "no_microbatching": true,
+      "dec_steps": 53,
+      "seq_len_inference_prefill": 737
+    },
+    "system_design_space": {
+      "deployment_preset": [
+        "tp4_rr",
+        "tp2_pp2_rr",
+        "pd_2p2d_rr",
+        "tp1_left",
+        "pd_1p1d_left",
+        "pd_1p2d_rr",
+        "pd_1p2d_left",
+        "tp2_left"
+      ],
+      "batch_preset": [
+        "16x32",
+        "16x64",
+        "16x256",
+        "64x256",
+        "128x128",
+        "128x256"
+      ],
+      "vllm_kv_cache_dtype": "auto",
+      "available_gpus": [
+        "cuda:0",
+        "cuda:1",
+        "cuda:2",
+        "cuda:3"
+      ]
+    },
+    "system_space_owner": "optimizer",
+    "deployment_presets": {
+      "tp4_rr": {
+        "placement": "collocated",
+        "num_gpus": {
+          "generator": 4
+        }
+      },
+      "tp2_pp2_rr": {
+        "placement": "collocated",
+        "num_gpus": {
+          "generator": 4
+        },
+        "pipeline_parallel": {
+          "generator": 2
+        }
+      },
+      "pd_2p2d_rr": {
+        "placement": "pd_disagg",
+        "num_gpus": {
+          "generator_prefill": 2,
+          "generator_decode": 2
+        }
+      },
+      "tp1_left": {
+        "placement": "collocated",
+        "aux": "left",
+        "num_gpus": {
+          "generator": 1
+        }
+      },
+      "pd_1p1d_left": {
+        "placement": "pd_disagg",
+        "aux": "left",
+        "num_gpus": {
+          "generator_prefill": 1,
+          "generator_decode": 1
+        }
+      },
+      "pd_1p2d_rr": {
+        "placement": "pd_disagg",
+        "num_gpus": {
+          "generator_prefill": 1,
+          "generator_decode": 2
+        }
+      },
+      "pd_1p2d_left": {
+        "placement": "pd_disagg",
+        "aux": "left",
+        "num_gpus": {
+          "generator_prefill": 1,
+          "generator_decode": 2
+        }
+      },
+      "tp2_left": {
+        "placement": "collocated",
+        "aux": "left",
+        "num_gpus": {
+          "generator": 2
+        }
+      }
+    }
+  },
+  "eval_backend_setting": {
+    "combined_quality": {
+      "mode": "mean",
+      "metrics": [
+        "deepeval_answer_correctness"
+      ]
+    },
+    "metrics": [
+      {
+        "metric_name": "deepeval_answer_correctness",
+        "model": "openai/deepseek/deepseek-v4-flash",
+        "description": "GEval-based factual correctness \u2014 LLM-judge compares generated answer (actual_output) to gold answer (generation_gt). Score \u2208 [0,1]. THE business target."
+      },
+      {
+        "metric_name": "retrieval_token_recall",
+        "description": "Token-overlap recall of the retrieval-GT text (references when present, else the answer) against the retrieved chunk text (pre-reranker) \u2014 chunker-invariant (matches TEXT, not chunk IDs)."
+      },
+      {
+        "metric_name": "retrieval_token_precision",
+        "description": "Token-overlap precision \u2014 fraction of the retrieved chunk text that matches the retrieval-GT text (references/answer); chunker-invariant, pairs with retrieval_token_recall."
+      }
+    ]
+  },
+  "algo_search_space": {
+    "vectordb": [
+      {
+        "name": "faiss_ivf_index",
+        "db_type": "faiss_ivf",
+        "embedding_model": [
+          "huggingface_baai_bge_small",
+          "huggingface_all_mpnet_base_v2",
+          "huggingface_bge_m3"
+        ],
+        "collection_name": "my_index",
+        "nlist_factor": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "index_type": {
+          "pq": {
+            "dsub": [
+              4,
+              8,
+              16,
+              32
+            ],
+            "nbits": [
+              4,
+              8
+            ]
+          },
+          "flat": {}
+        },
+        "N": 2222
+      },
+      {
+        "name": "faiss_hnsw_index",
+        "db_type": "faiss_hnsw",
+        "embedding_model": [
+          "huggingface_baai_bge_small",
+          "huggingface_all_mpnet_base_v2",
+          "huggingface_bge_m3"
+        ],
+        "collection_name": "my_hnsw_index",
+        "M": [
+          16,
+          32,
+          48
+        ],
+        "ef_construction": [
+          100,
+          200,
+          400
+        ],
+        "N": 2222
+      }
+    ],
+    "corpus": {
+      "chunker": {
+        "chunk_size": [
+          128,
+          256,
+          512,
+          1024,
+          2048
+        ],
+        "component": [
+          "character",
+          "recursivecharacter"
+        ]
+      }
+    },
+    "pipeline": {
+      "rag_dataflow": [
+        "sequential",
+        {
+          "react": {
+            "max_iter": [
+              3,
+              5,
+              10,
+              15
+            ]
+          }
+        }
+      ],
+      "node_lines": [
+        {
+          "node_line_name": "pre_retrieve_node_line",
+          "nodes": [
+            {
+              "stage": "query_expansion",
+              "optional": true,
+              "modules": [
+                {
+                  "component": "query_decompose",
+                  "generator_backend": "vllm",
+                  "model": {
+                    "ordered": [
+                      "Qwen/Qwen2.5-1.5B-Instruct",
+                      "Qwen/Qwen2.5-3B-Instruct",
+                      "Qwen/Qwen2.5-7B-Instruct",
+                      "Qwen/Qwen2.5-14B-Instruct"
+                    ]
+                  },
+                  "gpu_memory_utilization": 0.4,
+                  "dtype": "bfloat16",
+                  "temperature": [
+                    0.0,
+                    0.3,
+                    0.7,
+                    1.0
+                  ]
+                },
+                {
+                  "component": "hyde",
+                  "generator_backend": "vllm",
+                  "model": {
+                    "ordered": [
+                      "Qwen/Qwen2.5-1.5B-Instruct",
+                      "Qwen/Qwen2.5-3B-Instruct",
+                      "Qwen/Qwen2.5-7B-Instruct",
+                      "Qwen/Qwen2.5-14B-Instruct"
+                    ]
+                  },
+                  "gpu_memory_utilization": 0.4,
+                  "dtype": "bfloat16",
+                  "temperature": [
+                    0.0,
+                    0.3,
+                    0.7,
+                    1.0
+                  ]
+                },
+                {
+                  "component": "multi_query_expansion",
+                  "generator_backend": "vllm",
+                  "model": {
+                    "ordered": [
+                      "Qwen/Qwen2.5-1.5B-Instruct",
+                      "Qwen/Qwen2.5-3B-Instruct",
+                      "Qwen/Qwen2.5-7B-Instruct",
+                      "Qwen/Qwen2.5-14B-Instruct"
+                    ]
+                  },
+                  "gpu_memory_utilization": 0.4,
+                  "dtype": "bfloat16",
+                  "temperature": [
+                    0.0,
+                    0.3,
+                    0.7,
+                    1.0
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node_line_name": "retrieve_node_line",
+          "nodes": [
+            {
+              "stage": "semantic_retrieval",
+              "modules": [
+                {
+                  "component": "vectordb",
+                  "vectordb": {
+                    "faiss_ivf_index": {
+                      "nprobe": [
+                        8,
+                        16,
+                        32,
+                        64
+                      ]
+                    },
+                    "faiss_hnsw_index": {
+                      "ef_search": [
+                        32,
+                        64,
+                        128,
+                        256
+                      ]
+                    }
+                  }
+                }
+              ],
+              "top_k": [
+                1,
+                2,
+                4,
+                8,
+                16,
+                32,
+                64
+              ]
+            },
+            {
+              "stage": "passage_reranker",
+              "optional": true,
+              "modules": [
+                {
+                  "component": "tart",
+                  "bits": "f32"
+                },
+                {
+                  "component": "monot5",
+                  "bits": "f32"
+                },
+                {
+                  "component": "colbert_reranker",
+                  "bits": "f32"
+                },
+                {
+                  "component": "sentence_transformer_reranker",
+                  "bits": "f32"
+                },
+                {
+                  "component": "flag_embedding_reranker",
+                  "bits": "f32"
+                }
+              ],
+              "top_k": [
+                1,
+                2,
+                4,
+                8,
+                16,
+                32,
+                64
+              ]
+            },
+            {
+              "stage": "passage_compressor",
+              "optional": true,
+              "modules": [
+                {
+                  "component": "llmlingua2",
+                  "rate": [
+                    0.3,
+                    0.5,
+                    0.7
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "node_line_name": "post_retrieve_node_line",
+          "nodes": [
+            {
+              "stage": "prompt_maker",
+              "modules": [
+                {
+                  "component": "fstring",
+                  "prompt": "Read the passages and answer the given question.\n Question: {query}\n Passage: {retrieved_contents}\n Answer :"
+                },
+                {
+                  "component": "long_context_reorder",
+                  "prompt": "Question: {query}\n Context: {retrieved_contents}\n Answer:"
+                },
+                {
+                  "component": "window_replacement",
+                  "prompt": "Question: {query}\n Context: {retrieved_contents}\n Answer:"
+                }
+              ]
+            },
+            {
+              "stage": "generator",
+              "modules": [
+                {
+                  "component": "vllm",
+                  "model": {
+                    "ordered": [
+                      "Qwen/Qwen2.5-1.5B-Instruct",
+                      "Qwen/Qwen2.5-3B-Instruct",
+                      "Qwen/Qwen2.5-7B-Instruct",
+                      "Qwen/Qwen2.5-14B-Instruct"
+                    ]
+                  },
+                  "gpu_memory_utilization": 0.4,
+                  "dtype": "bfloat16",
+                  "max_tokens": 512,
+                  "temperature": [
+                    0.0,
+                    0.3,
+                    0.7,
+                    1.0
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "_token_stats": {
+    "avg_chunk_tokens": 18,
+    "prompt_template_tokens": 17,
+    "avg_output_tokens": 53,
+    "avg_query_tokens": 27,
+    "bytes_per_token": 5.053310243772479,
+    "avg_compressor_elems_per_chunk": 1.039,
+    "avg_compressor_elem_tokens": 20,
+    "chunk_token_quantiles": [
+      [
+        0.0,
+        1
+      ],
+      [
+        0.01,
+        2
+      ],
+      [
+        0.02,
+        3
+      ],
+      [
+        0.03,
+        3
+      ],
+      [
+        0.04,
+        4
+      ],
+      [
+        0.05,
+        4
+      ],
+      [
+        0.06,
+        4
+      ],
+      [
+        0.07,
+        5
+      ],
+      [
+        0.08,
+        5
+      ],
+      [
+        0.09,
+        6
+      ],
+      [
+        0.1,
+        6
+      ],
+      [
+        0.11,
+        6
+      ],
+      [
+        0.12,
+        7
+      ],
+      [
+        0.13,
+        7
+      ],
+      [
+        0.14,
+        8
+      ],
+      [
+        0.15,
+        8
+      ],
+      [
+        0.16,
+        9
+      ],
+      [
+        0.17,
+        9
+      ],
+      [
+        0.18,
+        10
+      ],
+      [
+        0.19,
+        10
+      ],
+      [
+        0.2,
+        11
+      ],
+      [
+        0.21,
+        11
+      ],
+      [
+        0.22,
+        12
+      ],
+      [
+        0.23,
+        13
+      ],
+      [
+        0.24,
+        13
+      ],
+      [
+        0.25,
+        14
+      ],
+      [
+        0.26,
+        14
+      ],
+      [
+        0.27,
+        15
+      ],
+      [
+        0.28,
+        15
+      ],
+      [
+        0.29,
+        16
+      ],
+      [
+        0.3,
+        16
+      ],
+      [
+        0.31,
+        16
+      ],
+      [
+        0.32,
+        17
+      ],
+      [
+        0.33,
+        17
+      ],
+      [
+        0.34,
+        17
+      ],
+      [
+        0.35,
+        18
+      ],
+      [
+        0.36,
+        18
+      ],
+      [
+        0.37,
+        18
+      ],
+      [
+        0.38,
+        18
+      ],
+      [
+        0.39,
+        18
+      ],
+      [
+        0.4,
+        18
+      ],
+      [
+        0.41,
+        19
+      ],
+      [
+        0.42,
+        19
+      ],
+      [
+        0.43,
+        19
+      ],
+      [
+        0.44,
+        19
+      ],
+      [
+        0.45,
+        19
+      ],
+      [
+        0.46,
+        19
+      ],
+      [
+        0.47,
+        20
+      ],
+      [
+        0.48,
+        20
+      ],
+      [
+        0.49,
+        20
+      ],
+      [
+        0.5,
+        20
+      ],
+      [
+        0.51,
+        20
+      ],
+      [
+        0.52,
+        20
+      ],
+      [
+        0.53,
+        20
+      ],
+      [
+        0.54,
+        20
+      ],
+      [
+        0.55,
+        21
+      ],
+      [
+        0.56,
+        21
+      ],
+      [
+        0.57,
+        21
+      ],
+      [
+        0.58,
+        21
+      ],
+      [
+        0.59,
+        21
+      ],
+      [
+        0.6,
+        21
+      ],
+      [
+        0.61,
+        21
+      ],
+      [
+        0.62,
+        22
+      ],
+      [
+        0.63,
+        22
+      ],
+      [
+        0.64,
+        22
+      ],
+      [
+        0.65,
+        22
+      ],
+      [
+        0.66,
+        22
+      ],
+      [
+        0.67,
+        22
+      ],
+      [
+        0.68,
+        23
+      ],
+      [
+        0.69,
+        23
+      ],
+      [
+        0.7,
+        23
+      ],
+      [
+        0.71,
+        23
+      ],
+      [
+        0.72,
+        23
+      ],
+      [
+        0.73,
+        23
+      ],
+      [
+        0.74,
+        24
+      ],
+      [
+        0.75,
+        24
+      ],
+      [
+        0.76,
+        24
+      ],
+      [
+        0.77,
+        24
+      ],
+      [
+        0.78,
+        24
+      ],
+      [
+        0.79,
+        25
+      ],
+      [
+        0.8,
+        25
+      ],
+      [
+        0.81,
+        25
+      ],
+      [
+        0.82,
+        25
+      ],
+      [
+        0.83,
+        26
+      ],
+      [
+        0.84,
+        26
+      ],
+      [
+        0.85,
+        26
+      ],
+      [
+        0.86,
+        27
+      ],
+      [
+        0.87,
+        27
+      ],
+      [
+        0.88,
+        27
+      ],
+      [
+        0.89,
+        28
+      ],
+      [
+        0.9,
+        28
+      ],
+      [
+        0.91,
+        29
+      ],
+      [
+        0.92,
+        29
+      ],
+      [
+        0.93,
+        30
+      ],
+      [
+        0.94,
+        31
+      ],
+      [
+        0.95,
+        31
+      ],
+      [
+        0.96,
+        33
+      ],
+      [
+        0.97,
+        34
+      ],
+      [
+        0.98,
+        36
+      ],
+      [
+        0.99,
+        39
+      ],
+      [
+        0.991,
+        39
+      ],
+      [
+        0.992,
+        40
+      ],
+      [
+        0.993,
+        40
+      ],
+      [
+        0.994,
+        41
+      ],
+      [
+        0.995,
+        42
+      ],
+      [
+        0.996,
+        42
+      ],
+      [
+        0.997,
+        43
+      ],
+      [
+        0.998,
+        44
+      ],
+      [
+        0.999,
+        47
+      ],
+      [
+        0.9995,
+        51
+      ],
+      [
+        0.9999,
+        74
+      ],
+      [
+        1.0,
+        77
+      ]
+    ]
+  },
+  "pipeline_runtime": {
+    "mode": "sequential",
+    "rag_dataflow": "sequential"
+  },
+  "node_lines": [
+    {
+      "node_line_name": "pre_retrieve_node_line",
+      "nodes": []
+    },
+    {
+      "node_line_name": "retrieve_node_line",
+      "nodes": [
+        {
+          "stage": "semantic_retrieval",
+          "modules": [
+            {
+              "component": "vectordb",
+              "vectordb": "faiss_ivf_index",
+              "nprobe": 16
+            }
+          ],
+          "top_k": 1
+        }
+      ]
+    },
+    {
+      "node_line_name": "post_retrieve_node_line",
+      "nodes": [
+        {
+          "stage": "prompt_maker",
+          "modules": [
+            {
+              "component": "window_replacement",
+              "prompt": "Question: {query}\n Context: {retrieved_contents}\n Answer:"
+            }
+          ]
+        },
+        {
+          "stage": "generator",
+          "modules": [
+            {
+              "component": "vllm",
+              "model": "Qwen/Qwen2.5-1.5B-Instruct",
+              "gpu_memory_utilization": 0.4,
+              "dtype": "bfloat16",
+              "max_tokens": 512,
+              "temperature": 0.0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "corpus_runtime": {
+    "chunker": {
+      "chunk_size": 128,
+      "component": "recursivecharacter"
+    }
+  },
+  "vectordb": [
+    {
+      "name": "faiss_ivf_index",
+      "db_type": "faiss_ivf",
+      "embedding_model": "huggingface_bge_m3",
+      "collection_name": "my_index",
+      "index_type": "pq",
+      "N": 9976,
+      "nbits": 8,
+      "embedding_dim": 1024,
+      "M": 64,
+      "nlist": 400
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+quality,performance,eval_id,config_dir
+0.604000,4.432640,1,configs/row_001_eval_0001
+0.502000,15.426222,18,configs/row_002_eval_0018
+0.335000,90.442943,15,configs/row_003_eval_0015
+0.233000,137.915798,5,configs/row_004_eval_0005

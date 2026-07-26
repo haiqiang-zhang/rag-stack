@@ -1,0 +1,181 @@
+{
+  "batch_size_request": 128,
+  "batch_size_decode": 128,
+  "batching": {
+    "request": 128,
+    "decode": 128,
+    "dynamic_timeout_s": 0.002
+  },
+  "hardware": {
+    "available_gpus": [
+      "cuda:0",
+      "cuda:1",
+      "cuda:2",
+      "cuda:3"
+    ],
+    "available_gpu_count": 4
+  },
+  "retrieval": {
+    "faiss_ivf_parallel_mode": 0,
+    "faiss_num_threads": 32,
+    "num_servers": 1
+  },
+  "vllm": {
+    "kv_cache_dtype": "auto",
+    "engines": {
+      "generator": {
+        "max_num_seqs": 128,
+        "prefill_max_num_seqs": 128,
+        "decode_max_num_seqs": 128
+      }
+    }
+  },
+  "layout": {
+    "performance_stage_order": [
+      "semantic_retrieval_encode",
+      "semantic_retrieval_vectorsearch",
+      "passage_reranker",
+      "generator_prefill",
+      "generator_decode"
+    ],
+    "total_gpu_slots": 4,
+    "min_total_gpu_slots": 1,
+    "max_total_gpu_slots": 4,
+    "resource_groups": [
+      {
+        "id": "gpu:0",
+        "kind": "gpu",
+        "devices": [
+          "cuda:0",
+          "cuda:1",
+          "cuda:2",
+          "cuda:3"
+        ],
+        "performance_stages": [
+          "semantic_retrieval_encode",
+          "passage_reranker",
+          "generator_prefill",
+          "generator_decode"
+        ]
+      },
+      {
+        "id": "vectorsearch:0",
+        "kind": "cpu_retrieval",
+        "num_servers": 1,
+        "performance_stages": [
+          "semantic_retrieval_vectorsearch"
+        ]
+      }
+    ],
+    "performance_stages": {
+      "semantic_retrieval_encode": {
+        "kind": "gpu",
+        "resource": "gpu:0",
+        "devices": [
+          "cuda:0"
+        ],
+        "num_chips": 1,
+        "engine": "semantic_retrieval"
+      },
+      "passage_reranker": {
+        "kind": "gpu",
+        "resource": "gpu:0",
+        "devices": [
+          "cuda:1"
+        ],
+        "num_chips": 1,
+        "engine": "passage_reranker"
+      },
+      "generator_prefill": {
+        "kind": "gpu",
+        "resource": "gpu:0",
+        "devices": [
+          "cuda:0",
+          "cuda:1",
+          "cuda:2",
+          "cuda:3"
+        ],
+        "num_chips": 4,
+        "engine": "generator"
+      },
+      "generator_decode": {
+        "kind": "gpu",
+        "resource": "gpu:0",
+        "devices": [
+          "cuda:0",
+          "cuda:1",
+          "cuda:2",
+          "cuda:3"
+        ],
+        "num_chips": 4,
+        "engine": "generator"
+      },
+      "semantic_retrieval_vectorsearch": {
+        "kind": "cpu_retrieval",
+        "resource": "vectorsearch:0",
+        "num_servers": 1,
+        "engine": "semantic_retrieval"
+      }
+    },
+    "engines": {
+      "semantic_retrieval": {
+        "pd_serving": "collocated_pd",
+        "devices": [
+          "cuda:0"
+        ],
+        "num_chips": 1,
+        "performance_stages": [
+          "semantic_retrieval_encode",
+          "semantic_retrieval_vectorsearch"
+        ]
+      },
+      "passage_reranker": {
+        "pd_serving": "collocated_pd",
+        "devices": [
+          "cuda:1"
+        ],
+        "num_chips": 1,
+        "performance_stages": [
+          "passage_reranker"
+        ]
+      },
+      "generator": {
+        "pd_serving": "collocated_pd",
+        "devices": [
+          "cuda:0",
+          "cuda:1",
+          "cuda:2",
+          "cuda:3"
+        ],
+        "num_chips": 4,
+        "performance_stages": [
+          "generator_prefill",
+          "generator_decode"
+        ],
+        "tp": 2,
+        "pp": 2
+      }
+    },
+    "gpu_occupants": {
+      "cuda:0": [
+        "semantic_retrieval_encode",
+        "generator_prefill",
+        "generator_decode"
+      ],
+      "cuda:1": [
+        "passage_reranker",
+        "generator_prefill",
+        "generator_decode"
+      ],
+      "cuda:2": [
+        "generator_prefill",
+        "generator_decode"
+      ],
+      "cuda:3": [
+        "generator_prefill",
+        "generator_decode"
+      ]
+    }
+  },
+  "deployment_preset": "tp2_pp2_rr"
+}

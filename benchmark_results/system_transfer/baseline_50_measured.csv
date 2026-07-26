@@ -1,0 +1,11 @@
+quality,performance,eval_id,config_dir
+0.604000,4.439547,1,configs/row_001_eval_0001
+0.560000,7.835776,24,configs/row_002_eval_0024
+0.550000,18.620143,32,configs/row_003_eval_0032
+0.522000,32.365605,50,configs/row_004_eval_0050
+0.491000,77.746401,33,configs/row_005_eval_0033
+0.430000,186.321842,43,configs/row_006_eval_0043
+0.368000,185.821255,35,configs/row_007_eval_0035
+0.368000,189.307060,56,configs/row_008_eval_0056
+0.356000,129.877858,27,configs/row_009_eval_0027
+0.356000,131.031013,39,configs/row_010_eval_0039

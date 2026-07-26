@@ -1,0 +1,154 @@
+{
+  "batch_size_request": 16,
+  "batch_size_decode": 64,
+  "batching": {
+    "request": 16,
+    "decode": 64,
+    "dynamic_timeout_s": 0.002
+  },
+  "hardware": {
+    "available_gpus": [
+      "cuda:0",
+      "cuda:1",
+      "cuda:2",
+      "cuda:3"
+    ],
+    "available_gpu_count": 4
+  },
+  "retrieval": {
+    "faiss_ivf_parallel_mode": 0,
+    "faiss_num_threads": 16,
+    "num_servers": 1
+  },
+  "vllm": {
+    "kv_cache_dtype": "auto",
+    "engines": {
+      "generator": {
+        "max_num_seqs": 64,
+        "prefill_max_num_seqs": 16,
+        "decode_max_num_seqs": 64
+      }
+    }
+  },
+  "layout": {
+    "performance_stage_order": [
+      "semantic_retrieval_encode",
+      "semantic_retrieval_vectorsearch",
+      "generator_prefill",
+      "generator_decode"
+    ],
+    "total_gpu_slots": 3,
+    "min_total_gpu_slots": 1,
+    "max_total_gpu_slots": 4,
+    "resource_groups": [
+      {
+        "id": "gpu:0",
+        "kind": "gpu",
+        "devices": [
+          "cuda:0"
+        ],
+        "performance_stages": [
+          "semantic_retrieval_encode"
+        ]
+      },
+      {
+        "id": "vectorsearch:0",
+        "kind": "cpu_retrieval",
+        "num_servers": 1,
+        "performance_stages": [
+          "semantic_retrieval_vectorsearch"
+        ]
+      },
+      {
+        "id": "gpu:1",
+        "kind": "gpu",
+        "devices": [
+          "cuda:1",
+          "cuda:2"
+        ],
+        "performance_stages": [
+          "generator_prefill",
+          "generator_decode"
+        ]
+      }
+    ],
+    "performance_stages": {
+      "semantic_retrieval_encode": {
+        "kind": "gpu",
+        "resource": "gpu:0",
+        "devices": [
+          "cuda:0"
+        ],
+        "num_chips": 1,
+        "engine": "semantic_retrieval"
+      },
+      "semantic_retrieval_vectorsearch": {
+        "kind": "cpu_retrieval",
+        "resource": "vectorsearch:0",
+        "num_servers": 1,
+        "engine": "semantic_retrieval"
+      },
+      "generator_prefill": {
+        "kind": "gpu",
+        "resource": "gpu:1",
+        "devices": [
+          "cuda:1",
+          "cuda:2"
+        ],
+        "num_chips": 2,
+        "engine": "generator"
+      },
+      "generator_decode": {
+        "kind": "gpu",
+        "resource": "gpu:1",
+        "devices": [
+          "cuda:1",
+          "cuda:2"
+        ],
+        "num_chips": 2,
+        "engine": "generator"
+      }
+    },
+    "engines": {
+      "semantic_retrieval": {
+        "pd_serving": "collocated_pd",
+        "devices": [
+          "cuda:0"
+        ],
+        "num_chips": 1,
+        "performance_stages": [
+          "semantic_retrieval_encode",
+          "semantic_retrieval_vectorsearch"
+        ]
+      },
+      "generator": {
+        "pd_serving": "collocated_pd",
+        "devices": [
+          "cuda:1",
+          "cuda:2"
+        ],
+        "num_chips": 2,
+        "performance_stages": [
+          "generator_prefill",
+          "generator_decode"
+        ],
+        "tp": 2,
+        "pp": 1
+      }
+    },
+    "gpu_occupants": {
+      "cuda:0": [
+        "semantic_retrieval_encode"
+      ],
+      "cuda:1": [
+        "generator_prefill",
+        "generator_decode"
+      ],
+      "cuda:2": [
+        "generator_prefill",
+        "generator_decode"
+      ]
+    }
+  },
+  "deployment_preset": "tp1_left"
+}

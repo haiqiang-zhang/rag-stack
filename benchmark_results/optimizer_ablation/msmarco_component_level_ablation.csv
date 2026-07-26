@@ -1,0 +1,7 @@
+variant,method,n,mean_normalized_hv,sample_standard_deviation
+full,Full RAG-PE (historical),3,0.6811129360466439,0.00922029044092569
+no_agent,RAG-PE w/o Agent proposals,3,0.5879357200802409,0.021130465276364994
+no_stage_signals,RAG-PE w/o stage-level signals,3,0.49218128220504614,0.07988689734205401
+no_dls,RAG-PE w/o DLS,3,0.4987857165352536,0.14185332136969825
+no_ptc,RAG-PE w/o Pareto tension crossover,3,0.5325381439509864,0.053725771982382146
+no_forced,RAG-PE w/o forced channels,3,0.48901010697675495,0.038005756723115486

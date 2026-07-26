@@ -1,0 +1,10 @@
+eval_id,point_id,quality,performance,pipeline_config,system_config
+29,eval_0029,0.451000,171.558980,eval_configs/eval_0029/pipeline_config.json,eval_configs/eval_0029/system_config.json
+30,eval_0030,0.297000,213.367733,eval_configs/eval_0030/pipeline_config.json,eval_configs/eval_0030/system_config.json
+36,eval_0036,0.432000,172.046965,eval_configs/eval_0036/pipeline_config.json,eval_configs/eval_0036/system_config.json
+40,eval_0040,0.403000,188.931008,eval_configs/eval_0040/pipeline_config.json,eval_configs/eval_0040/system_config.json
+41,eval_0041,0.278000,178.745584,eval_configs/eval_0041/pipeline_config.json,eval_configs/eval_0041/system_config.json
+42,eval_0042,0.253000,210.105188,eval_configs/eval_0042/pipeline_config.json,eval_configs/eval_0042/system_config.json
+44,eval_0044,0.589000,27.203550,eval_configs/eval_0044/pipeline_config.json,eval_configs/eval_0044/system_config.json
+47,eval_0047,0.488000,102.734080,eval_configs/eval_0047/pipeline_config.json,eval_configs/eval_0047/system_config.json
+48,eval_0048,0.361000,171.718023,eval_configs/eval_0048/pipeline_config.json,eval_configs/eval_0048/system_config.json

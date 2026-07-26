@@ -1,0 +1,9 @@
+interaction,context,top_k,chunk_size,compressor,quality,qps,source_run,source_eval_id,performance_source
+topk_x_chunk,chunk_256,1,256,off,0.192000000,339.359650,run_1,30,cost_model
+topk_x_chunk,chunk_256,8,256,off,0.154545455,166.141320,run_1,35,cost_model
+topk_x_chunk,chunk_512,1,512,off,0.191000000,304.790810,run_1,31,cost_model
+topk_x_chunk,chunk_512,8,512,off,0.252000000,135.928599,run_2,35,cost_model
+topk_x_compressor,compressor_off,1,512,off,0.216000000,36.668424,run_3,3,cost_model
+topk_x_compressor,compressor_off,16,512,off,0.251000000,24.053990,run_3,5,cost_model
+topk_x_compressor,compressor_on_rate_0.3,1,512,on_rate_0.3,0.161000000,38.490428,run_4,12,cost_model
+topk_x_compressor,compressor_on_rate_0.3,16,512,on_rate_0.3,0.138000000,32.045135,run_3,13,cost_model
